@@ -620,7 +620,7 @@ if(att&&!busy&&!noKey()){$('q').value=($('q').value.trim()||'이 파일을 봐 �
 send(e)};
 })();
 </script>
-style>
+<style>
 pre .c{color:#8b949e}pre .s{color:#3fb950}pre .k{color:#c678dd}pre .n{color:#d19a66}
 </style>
 <script>
@@ -634,7 +634,7 @@ let streamed=false;
 post=async function(model,body,sig){
 streamed=false;
 const c=new AbortController(),f=()=>c.abort();sig.addEventListener('abort',f,{once:true});
-let t;const alive=()=>{clearTimeout(t);t=setTimeout(f,120000)};alive();
+let t;const alive=(ms=120000)=>{clearTimeout(t);t=setTimeout(f,ms)};alive(25000);/* 25초 동안 답이 없으면 다음 모델로 */
 try{
 const r=await fetch(BASE+model+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key},body,signal:c.signal});
 if(!r.ok)return{ok:false,status:r.status,data:await r.json().catch(()=>null)};
