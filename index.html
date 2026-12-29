@@ -620,5 +620,57 @@ if(att&&!busy&&!noKey()){$('q').value=($('q').value.trim()||'이 파일을 봐 �
 send(e)};
 })();
 </script>
+style>
+pre .c{color:#8b949e}pre .s{color:#3fb950}pre .k{color:#c678dd}pre .n{color:#d19a66}
+</style>
+<script>
+(()=>{
+/* 키를 숨길 때만 Worker 주소를 넣으세요. 예: 'https://이름.계정.workers.dev' */
+const PROXY='';
+const BASE=(PROXY||'https://generativelanguage.googleapis.com')+'/v1beta/models/';
+let streamed=false;
+
+/* 실시간 답변 */
+post=async function(model,body,sig){
+streamed=false;
+const c=new AbortController(),f=()=>c.abort();sig.addEventListener('abort',f,{once:true});
+let t;const alive=()=>{clearTimeout(t);t=setTimeout(f,120000)};alive();
+try{
+const r=await fetch(BASE+model+':streamGenerateContent?alt=sse',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key},body,signal:c.signal});
+if(!r.ok)return{ok:false,status:r.status,data:await r.json().catch(()=>null)};
+const reader=r.body.getReader(),dec=new TextDecoder(),parts=[],cand={},data={};
+let buf='',shown='',err=null;
+const read=line=>{if(!line.startsWith('data:'))return;const j=JSON.parse(line.slice(5));
+if(j.error){err=j.error;return}
+if(j.promptFeedback)data.promptFeedback=j.promptFeedback;
+const x=j.candidates?.[0];if(!x)return;const{content,...rest}=x;Object.assign(cand,rest);
+for(const p of content?.parts||[]){parts.push(p);if(p.text&&!p.thought)shown+=p.text}};
+for(;;){const{value,done}=await reader.read();if(done)break;alive();
+buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();lines.forEach(read);
+const box=[...$('chat').querySelectorAll('.m.a')].at(-1);
+if(shown&&!spoken&&box&&!box.querySelector('.acts')){streamed=true;fill(box,shown);down()}}
+if(buf)read(buf);
+if(err)return{ok:false,status:err.code||500,data:{error:err}};
+cand.content={role:'model',parts};data.candidates=[cand];
+return{ok:true,status:200,data}}
+catch(e){if(sig.aborted)throw stopped();if(c.signal.aborted)return{ok:false,status:504,data:{error:{message:'응답 시간이 너무 길어요.'}}};throw e}
+finally{clearTimeout(t);sig.removeEventListener('abort',f)}};
+
+/* 이미 실시간으로 보여 줬으면 타자 효과는 생략 */
+const oldReveal=reveal;
+reveal=function(box,text,sig){if(!streamed)return oldReveal(box,text,sig);setOrb('speak');fill(box,text);return Promise.resolve()};
+
+/* 코드 색 강조 */
+const RE=/(\/\*[\s\S]*?\*\/|(?<![:\\])\/\/.*|(?<=^|\s)#\s.*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|if|else|for|while|class|new|import|from|export|async|await|try|catch|throw|def|elif|in|not|and|or|True|False|None|true|false|null|public|static|void|int)\b|\b(\d+(?:\.\d+)?)\b/gm;
+function paint(pre){const node=pre.firstChild;if(!node||node.nodeType!==3||node.length>30000)return;
+const s=node.data,out=document.createDocumentFragment();let at=0;
+for(const m of s.matchAll(RE)){out.append(s.slice(at,m.index));const e=document.createElement('span');e.className=m[1]?'c':m[2]?'s':m[3]?'k':'n';e.textContent=m[0];out.append(e);at=m.index+m[0].length}
+out.append(s.slice(at));node.replaceWith(out)}
+const oldFill=fill;
+fill=function(box,text){oldFill(box,text);box.querySelectorAll('pre').forEach(paint)};
+drawChat();
+})();
+</script>
+
 </body>
 </html>
