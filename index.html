@@ -597,5 +597,28 @@ $('q').value=S.get('draft','');grow();navigator.storage?.persist?.();
 look();side(!!cfg.side&&!narrow());save();drawPlug();drawChat();drawCal();requestAnimationFrame(tick);
 if(!cfg.key)note('설정의 모델 탭에서 API 키를 넣으면 시작할 수 있어요.');
 </script>
+<style>
+#fcard{display:flex;align-items:center;gap:8px;align-self:flex-start;max-width:100%;border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 12px;margin-bottom:4px;font-size:14px}
+#fcard span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fcard button{min-height:32px;padding:0 10px;flex:none}
+</style>
+<script>
+(()=>{
+let att=null;
+const card=document.createElement('div');card.id='fcard';card.hidden=true;
+const label=document.createElement('span'),del=document.createElement('button');
+del.type='button';del.textContent='×';del.setAttribute('aria-label','첨부 빼기');
+card.append(label,del);$('fc').prepend(card);
+const set=v=>{att=v;card.hidden=!v;label.textContent=v?'📄 '+v.name+' · '+(v.size/1024).toFixed(1)+' KB':''};
+del.onclick=()=>set(null);
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+if(f.size>100000)return note('100KB 이하의 글이나 코드 파일만 넣을 수 있어요.');
+set({name:f.name,size:f.size,text:await f.text()})};
+const send=$('fc').onsubmit;
+$('fc').onsubmit=e=>{
+if(att&&!busy&&!noKey()){$('q').value=($('q').value.trim()||'이 파일을 봐 줘')+'\n\n'+att.name+'\n'+FENCE+'\n'+att.text+'\n'+FENCE;set(null)}
+send(e)};
+})();
+</script>
 </body>
 </html>
